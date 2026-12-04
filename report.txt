@@ -1,0 +1,98 @@
+BÀI 1:
+1. Kết quả sau làm sạch
+- Số đơn: 20 đơn (loại 30 dòng trên tổng 50 dòng dữ liệu).
+- Doanh thu: 9,844,400 VND.
+- Doanh thu theo khách hàng:
+    + C01: 1,860,000 VND (3 đơn)
+    + C02: 1,690,000 VND (4 đơn)
+    + C07: 1,684,400 VND (3 đơn)
+    + C04: 1,670,000 VND (2 đơn)
+    + C03: 1,300,000 VND (4 đơn)
+    + C06: 950,000 VND (2 đơn)
+    + C05: 690,000 VND (2 đơn)
+
+2. Sai sót trong báo cáo nháp
+Báo cáo nháp cộng trực tiếp cột amount của cả 50 dòng (ra 21,160,156) nên có các lỗi:
+- Tính cả 22 đơn chưa hoàn tất (CANCELLED, PENDING, REFUNDED)
+- Tính trùng 5 bản ghi lặp order_id
+- Cộng tiền vào doanh thu khi chưa quy đổi: cộng thẳng 28 USD và cộng cả 200 EUR trong khi cần quy đổi USD sang VND và loại bỏ đơn vị không hổ trợ là EUR.
+- Cộng cả đơn giá trị âm và đang xem các dòng thiếu tiền là 0.
+- Do đó cộng nhầm tổng số dòng file là số đơn hợp lệ và xem doanh thu là lợi nhuận.
+
+3. Khách hàng có doanh thu cao nhất
+- Là khách hàng C01 với 1,860,000 VND
+
+4. Xác định lợi nhuận, phân bổ ngân sách và dữ liệu cần thêm
+- Không thể xác định lợi nhuận và chưa đủ cơ sở để dồn hết ngân sách ưu đãi cho 1 khách hàng vì:
+    + Bảng dữ liệu chỉ có doanh thu gộp, hoàn toàn thiếu các mục chi phí (giá vốn, vận chuyển,...) nên không thể tính hay ước lượng biến mục tiêu lợi nhuận.
+    + Chỉ có 20 đơn hợp lệ, độ chênh lệch giữa top đầu rất nhỏ nên xếp hạng có phương sai cao, chưa đủ độ tin cậy để ra quyết định phân bổ tập trung.
+- Dữ liệu cần bổ sung:
+    + Các trường chi phí trên từng đơn (giá vốn, phí ship, chi phí khuyến mãi, số tiền thực hoàn) để tính lợi nhuận ròng.
+    + Dữ liệu lịch sử dài hạn hơn để giảm nhiễu khi phân nhóm khách hàng.
+
+5. Cách đối chiếu kết quả
+- Số dòng: 20 dòng (clean.csv) + 30 dòng (excluded.csv) = 50 dòng dữ liệu gốc, không trùng lặp order_id trong clean.csv.
+- Khớp tổng tiền: sum(clean.csv) = summary.json["revenue_vnd"] = tổng revenue_by_customer = 9,844,400 VND (bao gồm đơn O030 = 0 VND hợp lệ).
+- Đối chiếu cầu nối từ số nháp: 21,160,156 - 11,700,000 (sai trạng thái) - 310,028 (trùng) - 200 (EUR) + 100 (số âm) - 28 (USD gốc) + 694,400 (USD quy đổi) = 9,844,400 VND.
+
+-----
+
+BÀI 2:
+1. Cách chạy
+- Chạy chương trình: python3 "Nop Bai A08/bai2_v1.py" A08/sample_v1.json
+- Đọc từ stdin: cat A08/sample_v1.json | python3 "Nop Bai A08/bai2_v1.py"
+- Chạy kiểm thử: python3 "Nop Bai A08/test_bai2_v1.py"
+
+2. Quy tắc đã cài đặt theo yêu cầu đề bài
+
+3. Kết quả thực tế (file ketqua_bai2.json)
+- S1 (subtotal 0): giảm 0, ship 30,000, total 30,000.
+- S2 (subtotal 1): giảm 0, ship 30,000, total 30,001.
+- S3 (subtotal 559,999): giảm 0, ship 30,000, total 589,999. Chưa vượt 560,000 nên không giảm.
+
+4. Kiểm thử tự động (test_bai2_v1.py)
+- Chạy 15 test cases, tất cả đều đạt.
+- Kiểm tra đúng các mốc biên tính tiền: ngưỡng giảm giá (560,000 vs 560,001), trần giảm giá 105,000 (954,545 vs 954,546), ngưỡng freeship (1,139,999 vs 1,140,000), làm tròn xuống và voucher luôn bằng 0.
+- Kiểm tra biên hợp lệ (0 và 1,000,000,000) và bỏ qua các trường dư không liên quan.
+- Kiểm tra từ chối đầu vào sai (sai kiểu dữ liệu như boolean/chuỗi/số thực/null, số ngoài khoảng cho phép, hoặc object thiếu trường bắt buộc) được trả về INVALID_INPUT và không làm dừng các đơn còn lại trong mảng.
+
+5. Cách đối chiếu kết quả
+- Chạy test_bai2_v1.py, 15 test đều đạt.
+- 560,001 x 11 / 100 = 61,600.11, làm tròn xuống 61,600.
+- 954,546 x 11 / 100 = 105,000.06, vượt trần nên lấy 105,000.
+- 1,140,000 - 105,000 + 0 = 1,035,000.
+
+-----
+
+BÀI 3:
+1. Cách chạy
+- Chạy chương trình: python3 "Nop Bai A08/bai3_v2.py" A08/sample_v2.json
+- Đọc từ stdin: cat A08/sample_v2.json | python3 "Nop Bai A08/bai3_v2.py"
+- Chạy kiểm thử: python3 "Nop Bai A08/test_bai3_v2.py"
+
+2. Phần đã thay đổi so với v1
+- Điều kiện giảm (> 560,000): dùng eligible thay cho subtotal.
+- Mức giảm 11% (làm tròn xuống) và trần 105,000: tính trên eligible.
+- Miễn phí giao hàng (>= 1,140,000): vẫn dùng subtotal đầy đủ.
+- Tổng thanh toán: vẫn dùng subtotal đầy đủ, total = subtotal - giảm + shipping (sau miễn giảm).
+- Kiểm tra đầu vào: thêm eligible bắt buộc, phải là số nguyên từ 0 đến subtotal. Thiếu, sai kiểu (boolean, chuỗi, null, số thập phân), âm, hoặc lớn hơn subtotal thì trả về id và error = INVALID_INPUT.
+- Các quy tắc khác giữ nguyên (voucher luôn bằng 0, không giảm trên phí giao hàng, một đơn sai không dừng cả mảng).
+
+3. Kết quả thực tế (file ketqua_bai3.json)
+- S1 (subtotal 0, eligible 0): giảm 0, ship 30,000, total 30,000.
+- S2 (subtotal 1, eligible 1): giảm 0, ship 30,000, total 30,001.
+- S3 (subtotal 559,999, eligible 559,999): giảm 0, ship 30,000, total 589,999.
+
+4. Kiểm thử tự động (test_bai3_v2.py)
+- Chạy 18 test, kết quả: OK.
+- Giảm giá theo eligible: điều kiện (560,000 không giảm, 560,001 giảm 61,600), mức giảm (eligible 600,000 giảm 66,000), trần 105,000 (eligible 954,545 giảm 104,999, 954,546 chạm trần).
+- Miễn phí ship và tổng vẫn theo subtotal: subtotal 1,140,000 với eligible 100,000 thì ship = 0, total = 1,140,000.
+- eligible = 0 hợp lệ, voucher luôn bằng 0.
+- Đầu vào sai: eligible thiếu, true, false, "50", null, 1.5, 50.0, -1, lớn hơn subtotal; subtotal và shipping sai vẫn bị loại.
+- Một đơn sai không làm dừng cả mảng.
+
+5. Kiểm tra (với eligible = subtotal)
+- So sánh bai2_v1.py và bai3_v2.py với eligible = subtotal trên khoảng 1,500 giá trị subtotal với 2 mức phí ship: kết quả hai bản giống hệt nhau.
+- So sánh kết quả trên sample_v1.json và sample_v2.json là giống nhau.
+- Giảm giá của v2 không bao giờ lớn hơn giảm giá khi eligible = subtotal.
+
